@@ -24,10 +24,11 @@ The following platforms are built and available as artifacts:
 | Platform | Architecture | Artifact Name |
 |----------|--------------|---------------|
 | Linux | x86_64 | `unity_catalog-v1.4.3-extension-linux_amd64` |
+| Linux | ARM64 | `unity_catalog-v1.4.3-extension-linux_arm64` |
 | macOS | x86_64 (Intel) | `unity_catalog-v1.4.3-extension-osx_amd64` |
 | macOS | ARM64 (Apple Silicon) | `unity_catalog-v1.4.3-extension-osx_arm64` |
 
-**Note:** Windows and ARM64 Linux builds are currently excluded due to build complexity with Rust/OpenSSL dependencies.
+**Note:** Windows builds are currently excluded due to build complexity with Rust/OpenSSL dependencies.
 
 ## How to Get Pre-built Binaries
 
@@ -66,7 +67,7 @@ Copy the `.duckdb_extension` file to your DuckDB extensions directory:
 
 **Linux/macOS:**
 ```bash
-mkdir -p ~/.duckdb/extensions/v1.4.3/linux_amd64  # or osx_amd64, osx_arm64
+mkdir -p ~/.duckdb/extensions/v1.4.3/linux_amd64  # or linux_arm64, osx_amd64, osx_arm64
 cp unity_catalog.duckdb_extension ~/.duckdb/extensions/v1.4.3/<platform>/
 ```
 
