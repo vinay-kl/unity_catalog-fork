@@ -50,12 +50,31 @@ LogicalType UCUtils::TypeToLogicalType(ClientContext &context, const string &typ
 		return LogicalType::BOOLEAN;
 	} else if (type_text == "timestamp") {
 		return LogicalType::TIMESTAMP_TZ;
+	} else if (type_text == "timestamp_ntz") {
+		return LogicalType::TIMESTAMP;
 	} else if (type_text == "binary") {
 		return LogicalType::BLOB;
 	} else if (type_text == "date") {
 		return LogicalType::DATE;
 	} else if (type_text == "void") {
 		return LogicalType::SQLNULL; // TODO: This seems to be the closest match
+	} else if (type_text == "variant") {
+		// VARIANT columns in Databricks are stored as STRUCT(value BLOB, metadata BLOB) in Parquet.
+		// When variant_legacy_encoding=true, the Parquet reader decodes VARIANT to JSON.
+		// We need to match the type that the Parquet reader will return.
+		Value lookup_value;
+		bool variant_legacy_encoding = false;
+		if (context.TryGetCurrentSetting("variant_legacy_encoding", lookup_value)) {
+			variant_legacy_encoding = lookup_value.GetValue<bool>();
+		}
+		if (variant_legacy_encoding) {
+			return LogicalType::JSON();
+		} else {
+			child_list_t<LogicalType> variant_children;
+			variant_children.push_back(make_pair("value", LogicalType::BLOB));
+			variant_children.push_back(make_pair("metadata", LogicalType::BLOB));
+			return LogicalType::STRUCT(std::move(variant_children));
+		}
 	} else if (type_text.find("decimal(") == 0) {
 		size_t spec_end = type_text.find(')');
 		if (spec_end != string::npos) {
