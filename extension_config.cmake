@@ -8,6 +8,6 @@ duckdb_extension_load(unity_catalog
 
 duckdb_extension_load(delta
     GIT_URL https://github.com/duckdb/duckdb-delta
-    GIT_TAG 98e55e001258ac06e99091b354417561d24da35b
+    GIT_TAG 50de51108cc4d2c09a549e022fce4f74e17bf360
     SUBMODULES extension-ci-tools
 )

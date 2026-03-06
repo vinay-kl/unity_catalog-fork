@@ -1,20 +1,20 @@
-# Unity Catalog Extension - v1.4.3 Branch
+# Unity Catalog Extension - v1.4.4 Branch
 
-This branch is specifically configured to build the Unity Catalog extension compatible with **DuckDB v1.4.3**.
+This branch is specifically configured to build the Unity Catalog extension compatible with **DuckDB v1.4.4**.
 
 ## Branch Information
 
-- **DuckDB Version:** v1.4.3
-- **DuckDB Submodule Commit:** `d1dc88f950` (tagged as v1.4.3)
-- **Extension CI Tools Version:** v1.4.3 (commit `af154d2`)
-- **Branch Created:** 2026-02-10
+- **DuckDB Version:** v1.4.4
+- **DuckDB Submodule Commit:** `6ddac802ff` (tagged as v1.4.4)
+- **Extension CI Tools Version:** v1.4.4 (commit `32eb753`)
+- **Branch Created:** 2026-03-06
 
 ## What's Different in This Branch?
 
-This branch is pinned to a specific state of the Unity Catalog extension that is guaranteed to work with DuckDB v1.4.3:
+This branch is pinned to a specific state of the Unity Catalog extension that is guaranteed to work with DuckDB v1.4.4:
 
-1. **Submodules are pinned** to exact commits compatible with v1.4.3
-2. **CI workflow** uses v1.4.3 of extension-ci-tools
+1. **Submodules are pinned** to exact commits compatible with v1.4.4
+2. **CI workflow** uses v1.4.4 of extension-ci-tools
 3. **Build artifacts** are automatically generated for easy download
 
 ## Supported Platforms
@@ -23,10 +23,10 @@ The following platforms are built and available as artifacts:
 
 | Platform | Architecture | Artifact Name |
 |----------|--------------|---------------|
-| Linux | x86_64 | `unity_catalog-v1.4.3-extension-linux_amd64` |
-| Linux | ARM64 | `unity_catalog-v1.4.3-extension-linux_arm64` |
-| macOS | x86_64 (Intel) | `unity_catalog-v1.4.3-extension-osx_amd64` |
-| macOS | ARM64 (Apple Silicon) | `unity_catalog-v1.4.3-extension-osx_arm64` |
+| Linux | x86_64 | `unity_catalog-v1.4.4-extension-linux_amd64` |
+| Linux | ARM64 | `unity_catalog-v1.4.4-extension-linux_arm64` |
+| macOS | x86_64 (Intel) | `unity_catalog-v1.4.4-extension-osx_amd64` |
+| macOS | ARM64 (Apple Silicon) | `unity_catalog-v1.4.4-extension-osx_arm64` |
 
 **Note:** Windows builds are currently excluded due to build complexity with Rust/OpenSSL dependencies.
 
@@ -34,7 +34,7 @@ The following platforms are built and available as artifacts:
 
 ### Option 1: Download from GitHub Actions (Recommended)
 
-1. Go to the [Actions tab](../../actions/workflows/BuildV143WithArtifacts.yml)
+1. Go to the [Actions tab](../../actions/workflows/BuildV144WithArtifacts.yml)
 2. Click on the latest successful workflow run
 3. Scroll down to the **Artifacts** section
 4. Download the artifact for your platform
@@ -47,8 +47,8 @@ The following platforms are built and available as artifacts:
 git clone https://github.com/vinay-kl/unity_catalog-fork.git
 cd unity_catalog-fork
 
-# Checkout the v1.4.3 branch
-git checkout v1.4.3
+# Checkout the v1.4.4 branch
+git checkout v1.4.4
 
 # Initialize submodules
 git submodule update --init --recursive
@@ -67,14 +67,14 @@ Copy the `.duckdb_extension` file to your DuckDB extensions directory:
 
 **Linux/macOS:**
 ```bash
-mkdir -p ~/.duckdb/extensions/v1.4.3/linux_amd64  # or linux_arm64, osx_amd64, osx_arm64
-cp unity_catalog.duckdb_extension ~/.duckdb/extensions/v1.4.3/<platform>/
+mkdir -p ~/.duckdb/extensions/v1.4.4/linux_amd64  # or linux_arm64, osx_amd64, osx_arm64
+cp unity_catalog.duckdb_extension ~/.duckdb/extensions/v1.4.4/<platform>/
 ```
 
 **Windows:**
 ```powershell
-mkdir %USERPROFILE%\.duckdb\extensions\v1.4.3\<platform>
-copy unity_catalog.duckdb_extension %USERPROFILE%\.duckdb\extensions\v1.4.3\<platform>\
+mkdir %USERPROFILE%\.duckdb\extensions\v1.4.4\<platform>
+copy unity_catalog.duckdb_extension %USERPROFILE%\.duckdb\extensions\v1.4.4\<platform>\
 ```
 
 ### Method 2: Load Directly from File
@@ -114,11 +114,11 @@ SELECT * FROM catalog_name.schema_name.table_name;
 
 ## Workflow Details
 
-This branch includes a dedicated workflow file: `.github/workflows/BuildV143WithArtifacts.yml`
+This branch includes a dedicated workflow file: `.github/workflows/BuildV144WithArtifacts.yml`
 
 **Triggers:**
-- Push to `v1.4.3` branch
-- Pull requests targeting `v1.4.3` branch
+- Push to `v1.4.4` branch
+- Pull requests targeting `v1.4.4` branch
 - Manual trigger via `workflow_dispatch`
 
 **What it does:**
@@ -129,7 +129,7 @@ This branch includes a dedicated workflow file: `.github/workflows/BuildV143With
 
 ## Compatibility Notes
 
-- These binaries are built **specifically for DuckDB v1.4.3**
+- These binaries are built **specifically for DuckDB v1.4.4**
 - Using these binaries with other DuckDB versions may cause compatibility issues
 - For other DuckDB versions, check out the corresponding branch or commit
 
@@ -158,9 +158,9 @@ git submodule update --init --recursive
 
 If you want to contribute to this branch:
 
-1. Make sure your changes are compatible with DuckDB v1.4.3
+1. Make sure your changes are compatible with DuckDB v1.4.4
 2. Test locally before pushing
-3. Create a pull request targeting the `v1.4.3` branch
+3. Create a pull request targeting the `v1.4.4` branch
 
 ## License
 
@@ -168,8 +168,7 @@ This extension follows the same license as the main Unity Catalog extension repo
 
 ## Support
 
-For issues specific to this v1.4.3 build:
+For issues specific to this v1.4.4 build:
 - Check the [Actions tab](../../actions) for build logs
 - Review the [main repository](https://github.com/duckdb/unity_catalog) for general issues
-- Ensure you're using DuckDB v1.4.3
-
+- Ensure you're using DuckDB v1.4.4

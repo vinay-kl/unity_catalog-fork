@@ -1,28 +1,28 @@
 #
-# This workflow builds Unity Catalog extension for DuckDB v1.4.3
+# This workflow builds Unity Catalog extension for DuckDB v1.4.4
 # and stores artifacts for easy download across all compatible platforms
 #
-name: Build v1.4.3 Extension with Artifacts
+name: Build v1.4.4 Extension with Artifacts
 on:
   push:
     branches:
-      - v1.4.3
+      - v1.4.4
   pull_request:
     branches:
-      - v1.4.3
+      - v1.4.4
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.head_ref || '' }}-${{ github.base_ref || '' }}-${{ github.ref != 'refs/heads/v1.4.3' || github.sha }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.head_ref || '' }}-${{ github.base_ref || '' }}-${{ github.ref != 'refs/heads/v1.4.4' || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  duckdb-v143-build:
-    name: Build extension binaries for v1.4.3
-    uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@v1.4.3
+  duckdb-v144-build:
+    name: Build extension binaries for v1.4.4
+    uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@v1.4.4
     with:
-      duckdb_version: v1.4.3
-      ci_tools_version: v1.4.3
+      duckdb_version: v1.4.4
+      ci_tools_version: v1.4.4
       extension_name: unity_catalog
       # Exclude WASM and Windows variants, but include main platforms
       # Platforms that WILL be built: linux_amd64, linux_arm64, osx_amd64, osx_arm64
@@ -32,31 +32,31 @@ jobs:
       use_merged_vcpkg_manifest: '1'
       reduced_ci_mode: 'disabled'
 
-  duckdb-v143-deploy:
-    name: Deploy extension binaries for v1.4.3
-    needs: duckdb-v143-build
-    uses: duckdb/extension-ci-tools/.github/workflows/_extension_deploy.yml@v1.4.3
+  duckdb-v144-deploy:
+    name: Deploy extension binaries for v1.4.4
+    needs: duckdb-v144-build
+    uses: duckdb/extension-ci-tools/.github/workflows/_extension_deploy.yml@v1.4.4
     secrets: inherit
     with:
-      duckdb_version: v1.4.3
-      ci_tools_version: v1.4.3
+      duckdb_version: v1.4.4
+      ci_tools_version: v1.4.4
       extension_name: unity_catalog
       exclude_archs: 'wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;windows_amd64;linux_amd64_musl'
-      deploy_latest: ${{ github.ref == 'refs/heads/v1.4.3' }}
+      deploy_latest: ${{ github.ref == 'refs/heads/v1.4.4' }}
       reduced_ci_mode: 'disabled'
 
   # Create a summary of all built artifacts for easy download
   create-artifact-summary:
     name: Create Artifact Download Summary
-    needs: duckdb-v143-build
+    needs: duckdb-v144-build
     runs-on: ubuntu-latest
     steps:
       - name: Create Summary
         run: |
-          echo "# Unity Catalog Extension v1.4.3 Build Artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "# Unity Catalog Extension v1.4.4 Build Artifacts" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Build Date:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
-          echo "**DuckDB Version:** v1.4.3" >> $GITHUB_STEP_SUMMARY
+          echo "**DuckDB Version:** v1.4.4" >> $GITHUB_STEP_SUMMARY
           echo "**Workflow Run:** [#${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## Available Platforms" >> $GITHUB_STEP_SUMMARY
@@ -65,10 +65,10 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Platform | Architecture | Artifact Name | Compatible With |" >> $GITHUB_STEP_SUMMARY
           echo "|----------|--------------|---------------|-----------------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Linux | x86_64 | unity_catalog-v1.4.3-extension-linux_amd64 | Ubuntu 20.04+, Debian 11+, RHEL 8+, etc. |" >> $GITHUB_STEP_SUMMARY
-          echo "| Linux | ARM64 | unity_catalog-v1.4.3-extension-linux_arm64 | Ubuntu 20.04+ ARM, Debian 11+ ARM, etc. |" >> $GITHUB_STEP_SUMMARY
-          echo "| macOS | x86_64 (Intel) | unity_catalog-v1.4.3-extension-osx_amd64 | macOS 11+ (Intel Macs) |" >> $GITHUB_STEP_SUMMARY
-          echo "| macOS | ARM64 (Apple Silicon) | unity_catalog-v1.4.3-extension-osx_arm64 | macOS 11+ (M1/M2/M3 Macs) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Linux | x86_64 | unity_catalog-v1.4.4-extension-linux_amd64 | Ubuntu 20.04+, Debian 11+, RHEL 8+, etc. |" >> $GITHUB_STEP_SUMMARY
+          echo "| Linux | ARM64 | unity_catalog-v1.4.4-extension-linux_arm64 | Ubuntu 20.04+ ARM, Debian 11+ ARM, etc. |" >> $GITHUB_STEP_SUMMARY
+          echo "| macOS | x86_64 (Intel) | unity_catalog-v1.4.4-extension-osx_amd64 | macOS 11+ (Intel Macs) |" >> $GITHUB_STEP_SUMMARY
+          echo "| macOS | ARM64 (Apple Silicon) | unity_catalog-v1.4.4-extension-osx_arm64 | macOS 11+ (M1/M2/M3 Macs) |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## How to Download" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -83,8 +83,8 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Copy the \`.duckdb_extension\` file to your DuckDB extensions directory:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **Linux/macOS:** \`~/.duckdb/extensions/v1.4.3/<platform>/\`" >> $GITHUB_STEP_SUMMARY
-          echo "- **Windows:** \`%USERPROFILE%\\.duckdb\\extensions\\v1.4.3\\<platform>\\\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Linux/macOS:** \`~/.duckdb/extensions/v1.4.4/<platform>/\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Windows:** \`%USERPROFILE%\\.duckdb\\extensions\\v1.4.4\\<platform>\\\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Where \`<platform>\` is one of: \`linux_amd64\`, \`linux_arm64\`, \`osx_amd64\`, or \`osx_arm64\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -126,8 +126,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## Notes" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- These binaries are built specifically for **DuckDB v1.4.3**" >> $GITHUB_STEP_SUMMARY
+          echo "- These binaries are built specifically for **DuckDB v1.4.4**" >> $GITHUB_STEP_SUMMARY
           echo "- Artifacts are retained for **90 days** by default on GitHub Actions" >> $GITHUB_STEP_SUMMARY
           echo "- For long-term storage, consider creating a GitHub Release" >> $GITHUB_STEP_SUMMARY
           echo "- Windows builds are currently excluded due to build complexity with Rust/OpenSSL" >> $GITHUB_STEP_SUMMARY
-
