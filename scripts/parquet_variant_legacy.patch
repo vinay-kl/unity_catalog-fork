@@ -1,0 +1,76 @@
+diff --git a/extension/parquet/parquet_reader.cpp b/extension/parquet/parquet_reader.cpp
+index af550bb6a9..2083320055 100644
+--- a/extension/parquet/parquet_reader.cpp
++++ b/extension/parquet/parquet_reader.cpp
+@@ -522,6 +522,52 @@ static bool IsGeometryType(const SchemaElement &s_ele, const ParquetFileMetadata
+ 	return false;
+ }
+ 
++// Structural detection for Databricks legacy variant format:
++// A struct with "metadata" (BYTE_ARRAY) and "value" (BYTE_ARRAY) children,
++// optionally with a "typed_value" child.
++static bool IsVariantType(const duckdb_parquet::SchemaElement &root, const vector<ParquetColumnSchema> &children) {
++	if (children.size() < 2) {
++		return false;
++	}
++
++	const ParquetColumnSchema *metadata = nullptr;
++	const ParquetColumnSchema *value = nullptr;
++
++	for (auto &child : children) {
++		if (child.name == "metadata") {
++			metadata = &child;
++		} else if (child.name == "value") {
++			value = &child;
++		}
++	}
++
++	if (!metadata || !value) {
++		return false;
++	}
++	if (metadata->parquet_type != duckdb_parquet::Type::BYTE_ARRAY) {
++		return false;
++	}
++	if (value->parquet_type != duckdb_parquet::Type::BYTE_ARRAY) {
++		return false;
++	}
++
++	// Optional typed_value field
++	if (children.size() == 3) {
++		bool has_typed_value = false;
++		for (auto &child : children) {
++			if (child.name == "typed_value") {
++				has_typed_value = true;
++			}
++		}
++		if (!has_typed_value) {
++			return false;
++		}
++	} else if (children.size() != 2) {
++		return false;
++	}
++	return true;
++}
++
+ ParquetColumnSchema ParquetReader::ParseSchemaRecursive(idx_t depth, idx_t max_define, idx_t max_repeat,
+                                                         idx_t &next_schema_idx, idx_t &next_file_idx,
+                                                         ClientContext &context) {
+@@ -620,6 +666,18 @@ ParquetColumnSchema ParquetReader::ParseSchemaRecursive(idx_t depth, idx_t max_d
+ 		bool is_map_kv = s_ele.__isset.converted_type && s_ele.converted_type == ConvertedType::MAP_KEY_VALUE;
+ 		bool is_variant = s_ele.__isset.logicalType && s_ele.logicalType.__isset.VARIANT == true;
+ 
++		// Legacy Databricks variant: STRUCT(value BLOB, metadata BLOB) without annotation
++		if (!is_variant) {
++			Value lookup_value;
++			bool variant_legacy = false;
++			if (context.TryGetCurrentSetting("variant_legacy_encoding", lookup_value)) {
++				variant_legacy = lookup_value.GetValue<bool>();
++			}
++			if (variant_legacy) {
++				is_variant = IsVariantType(s_ele, child_schemas);
++			}
++		}
++
+ 		if (!is_map_kv && this_idx > 0) {
+ 			// check if the parent node of this is a map
+ 			auto &p_ele = file_meta_data->schema[this_idx - 1];

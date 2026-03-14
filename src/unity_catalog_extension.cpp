@@ -185,6 +185,12 @@ static void LoadInternal(ExtensionLoader &loader) {
 	loader.RegisterFunction(mysql_secret_function_deprecated);
 
 	auto &config = DBConfig::GetConfig(loader.GetDatabaseInstance());
+
+	// Register variant_legacy_encoding setting for Databricks legacy variant format support
+	config.AddExtensionOption("variant_legacy_encoding",
+	    "Enable structural detection of Databricks legacy variant format in Parquet",
+	    LogicalType::BOOLEAN, Value::BOOLEAN(false));
+
 	auto extension = make_shared_ptr<UnityCatalogStorageExtension<false>>();
 	StorageExtension::Register(config, "unity_catalog", extension);
 	// Also register the (deprecated) alias

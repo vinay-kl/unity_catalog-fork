@@ -120,7 +120,7 @@ static string GetCredentialsRequest(ClientContext &ctx, const string &url, const
 	auto &http_util = HTTPUtil::Get(*db);
 	auto params = http_util.InitializeParameters(*db, url);
 
-	string body = StringUtil::Format(R"({"table_id" : "%s", "operation" : "READ_WRITE"})", table_id);
+	string body = StringUtil::Format(R"({"table_id" : "%s", "operation" : "READ"})", table_id);
 	HTTPHeaders hdrs(*db);
 	hdrs.Insert("Content-Type", "application/json");
 	AuthenticateViaBearerToken(hdrs, token);
@@ -130,7 +130,29 @@ static string GetCredentialsRequest(ClientContext &ctx, const string &url, const
 	auto resp = http_util.Request(req);
 
 	if (!resp->Success()) {
-		throw IOException("POST Request to '%s' failed: '%s'", url, resp->GetError());
+		// Include more detailed error information for debugging credential vending issues
+		string error_details = resp->GetError();
+
+		// Try to get the response body for more details (API error messages)
+		string response_body = req.buffer_out;
+		if (!response_body.empty()) {
+			// Parse the error response to get error_code and message if available
+			duckdb_yyjson::yyjson_doc *doc = duckdb_yyjson::yyjson_read(response_body.c_str(), response_body.size(), 0);
+			if (doc) {
+				duckdb_yyjson::yyjson_val *root = yyjson_doc_get_root(doc);
+				auto error_code = TryGetStrFromObject(root, "error_code", false);
+				auto message = TryGetStrFromObject(root, "message", false);
+				if (!error_code.empty() || !message.empty()) {
+					error_details = StringUtil::Format("%s (error_code: %s, message: %s)",
+					    error_details,
+					    error_code.empty() ? "N/A" : error_code,
+					    message.empty() ? "N/A" : message);
+				}
+				yyjson_doc_free(doc);
+			}
+		}
+
+		throw IOException("POST Request to '%s' failed: '%s'. Request body: %s", url, error_details, body);
 	}
 	// Ugh. actual response body not in resp->body, but in req.buffer_out
 	return std::move(req.buffer_out);
@@ -245,6 +267,18 @@ vector<UCAPITable> UCAPI::GetTables(ClientContext &ctx, Catalog &catalog, const 
 		table_result.data_source_format = TryGetStrFromObject(table, "data_source_format", false);
 		table_result.storage_location = TryGetStrFromObject(table, "storage_location", false);
 		table_result.table_id = TryGetStrFromObject(table, "table_id");
+
+		// For MATERIALIZED_VIEW, extract backing table path from properties
+		if (table_result.table_type == "MATERIALIZED_VIEW" && table_result.storage_location.empty()) {
+			auto *properties = yyjson_obj_get(table, "properties");
+			if (properties) {
+				auto *backing_path = yyjson_obj_get(properties, "spark.internal.pipelines.backing_table_path");
+				if (backing_path && yyjson_is_str(backing_path)) {
+					table_result.storage_location = yyjson_get_str(backing_path);
+					table_result.data_source_format = "DELTA";
+				}
+			}
+		}
 
 		auto *columns = yyjson_obj_get(table, "columns");
 		duckdb_yyjson::yyjson_val *col;
