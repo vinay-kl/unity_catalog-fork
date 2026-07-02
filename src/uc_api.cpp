@@ -346,6 +346,15 @@ vector<UCAPITable> UCAPI::GetTables(ClientContext &ctx, Catalog &catalog, const 
 			}
 		}
 
+		// For MATERIALIZED_VIEW, extract the backing Delta table path from properties
+		if (table_result.table_type == "MATERIALIZED_VIEW" && table_result.storage_location.empty()) {
+			auto backing_it = table_result.properties.find("spark.internal.pipelines.backing_table_path");
+			if (backing_it != table_result.properties.end()) {
+				table_result.storage_location = backing_it->second;
+				table_result.data_source_format = "DELTA";
+			}
+		}
+
 		result.push_back(table_result);
 	}
 

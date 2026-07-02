@@ -86,9 +86,25 @@ void TableInformation::RefreshCredentials(ClientContext &context) {
 		return;
 	}
 	auto &secret_manager = SecretManager::Get(context);
-	// Get Credentials from UCAPI
-	auto table_credentials = UCAPI::GetTableCredentials(
-	    context, table_data->table_id, !(catalog.access_mode == AccessMode::READ_ONLY), catalog.credentials);
+	// Get Credentials from UCAPI. Prefer READ_WRITE credentials when the catalog is attached
+	// writable, but gracefully fall back to READ-only credentials if the principal lacks MODIFY
+	// on the table (Unity Catalog's temporary-table-credentials endpoint returns 403 in that case).
+	// This lets a read-only principal query a normally-attached catalog without requiring READ_ONLY.
+	bool want_write = catalog.access_mode != AccessMode::READ_ONLY;
+	UCAPITableCredentials table_credentials;
+	if (want_write) {
+		try {
+			table_credentials =
+			    UCAPI::GetTableCredentials(context, table_data->table_id, true, catalog.credentials);
+		} catch (const std::exception &) {
+			// Write credentials unavailable (e.g. no MODIFY) — retry with READ-only credentials.
+			table_credentials =
+			    UCAPI::GetTableCredentials(context, table_data->table_id, false, catalog.credentials);
+		}
+	} else {
+		table_credentials =
+		    UCAPI::GetTableCredentials(context, table_data->table_id, false, catalog.credentials);
+	}
 
 	// Inject secret into secret manager scoped to this path
 	CreateSecretInput input;

@@ -1,0 +1,132 @@
+#
+# This workflow builds Unity Catalog extension for DuckDB v1.5.4
+# and stores artifacts for easy download across all compatible platforms
+#
+name: Build v1.5.4 Extension with Artifacts
+on:
+  push:
+    branches:
+      - v1.5.4
+  pull_request:
+    branches:
+      - v1.5.4
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.head_ref || '' }}-${{ github.base_ref || '' }}-${{ github.ref != 'refs/heads/v1.5.4' || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  duckdb-v154-build:
+    name: Build extension binaries for v1.5.4
+    uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@v1.5.4
+    with:
+      duckdb_version: v1.5.4
+      ci_tools_version: v1.5.4
+      extension_name: unity_catalog
+      # Exclude WASM and Windows variants, but include main platforms
+      # Platforms that WILL be built: linux_amd64, linux_arm64, osx_amd64, osx_arm64
+      # Note: windows_amd64 is excluded due to build issues with Rust/OpenSSL
+      exclude_archs: 'wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;windows_amd64;linux_amd64_musl'
+      enable_rust: true
+      use_merged_vcpkg_manifest: '1'
+      reduced_ci_mode: 'disabled'
+
+  duckdb-v154-deploy:
+    name: Deploy extension binaries for v1.5.4
+    needs: duckdb-v154-build
+    uses: duckdb/extension-ci-tools/.github/workflows/_extension_deploy.yml@v1.5.4
+    secrets: inherit
+    with:
+      duckdb_version: v1.5.4
+      ci_tools_version: v1.5.4
+      extension_name: unity_catalog
+      exclude_archs: 'wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;windows_amd64;linux_amd64_musl'
+      deploy_latest: ${{ github.ref == 'refs/heads/v1.5.4' }}
+      reduced_ci_mode: 'disabled'
+
+  # Create a summary of all built artifacts for easy download
+  create-artifact-summary:
+    name: Create Artifact Download Summary
+    needs: duckdb-v154-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Summary
+        run: |
+          echo "# Unity Catalog Extension v1.5.4 Build Artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Build Date:** $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_STEP_SUMMARY
+          echo "**DuckDB Version:** v1.5.4" >> $GITHUB_STEP_SUMMARY
+          echo "**Workflow Run:** [#${{ github.run_number }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Available Platforms" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "The following extension binaries have been built and are available as artifacts:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Platform | Architecture | Artifact Name | Compatible With |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|--------------|---------------|-----------------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Linux | x86_64 | unity_catalog-v1.5.4-extension-linux_amd64 | Ubuntu 20.04+, Debian 11+, RHEL 8+, etc. |" >> $GITHUB_STEP_SUMMARY
+          echo "| Linux | ARM64 | unity_catalog-v1.5.4-extension-linux_arm64 | Ubuntu 20.04+ ARM, Debian 11+ ARM, etc. |" >> $GITHUB_STEP_SUMMARY
+          echo "| macOS | x86_64 (Intel) | unity_catalog-v1.5.4-extension-osx_amd64 | macOS 11+ (Intel Macs) |" >> $GITHUB_STEP_SUMMARY
+          echo "| macOS | ARM64 (Apple Silicon) | unity_catalog-v1.5.4-extension-osx_arm64 | macOS 11+ (M1/M2/M3 Macs) |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## How to Download" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "1. Go to the [Actions tab](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})" >> $GITHUB_STEP_SUMMARY
+          echo "2. Scroll down to the **Artifacts** section at the bottom of the page" >> $GITHUB_STEP_SUMMARY
+          echo "3. Click on the artifact name for your platform to download" >> $GITHUB_STEP_SUMMARY
+          echo "4. Extract the downloaded ZIP file to get the \`.duckdb_extension\` file" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Installation Instructions" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Method 1: Place in Extensions Directory" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Copy the \`.duckdb_extension\` file to your DuckDB extensions directory:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Linux/macOS:** \`~/.duckdb/extensions/v1.5.4/<platform>/\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Windows:** \`%USERPROFILE%\\.duckdb\\extensions\\v1.5.4\\<platform>\\\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Where \`<platform>\` is one of: \`linux_amd64\`, \`linux_arm64\`, \`osx_amd64\`, or \`osx_arm64\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Method 2: Load Directly from File" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```sql' >> $GITHUB_STEP_SUMMARY
+          echo "-- Load the extension from a specific path" >> $GITHUB_STEP_SUMMARY
+          echo "LOAD '/path/to/unity_catalog.duckdb_extension';" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Method 3: Auto-install (if extension repository is configured)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```sql' >> $GITHUB_STEP_SUMMARY
+          echo "INSTALL unity_catalog;" >> $GITHUB_STEP_SUMMARY
+          echo "LOAD unity_catalog;" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Usage Example" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```sql' >> $GITHUB_STEP_SUMMARY
+          echo "-- Load required extensions" >> $GITHUB_STEP_SUMMARY
+          echo "INSTALL delta;" >> $GITHUB_STEP_SUMMARY
+          echo "LOAD delta;" >> $GITHUB_STEP_SUMMARY
+          echo "LOAD unity_catalog;" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "-- Configure Unity Catalog connection" >> $GITHUB_STEP_SUMMARY
+          echo "CREATE SECRET (" >> $GITHUB_STEP_SUMMARY
+          echo "    TYPE UNITY_CATALOG," >> $GITHUB_STEP_SUMMARY
+          echo "    TOKEN 'your_token'," >> $GITHUB_STEP_SUMMARY
+          echo "    ENDPOINT 'your_endpoint'," >> $GITHUB_STEP_SUMMARY
+          echo "    AWS_REGION 'your_region'" >> $GITHUB_STEP_SUMMARY
+          echo ");" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "-- Attach catalog and query" >> $GITHUB_STEP_SUMMARY
+          echo "ATTACH 'catalog_name' AS catalog_name (TYPE UNITY_CATALOG);" >> $GITHUB_STEP_SUMMARY
+          echo "SHOW ALL TABLES;" >> $GITHUB_STEP_SUMMARY
+          echo "SELECT * FROM catalog_name.schema_name.table_name;" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Notes" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- These binaries are built specifically for **DuckDB v1.5.4**" >> $GITHUB_STEP_SUMMARY
+          echo "- Artifacts are retained for **90 days** by default on GitHub Actions" >> $GITHUB_STEP_SUMMARY
+          echo "- For long-term storage, consider creating a GitHub Release" >> $GITHUB_STEP_SUMMARY
+          echo "- Windows builds are currently excluded due to build complexity with Rust/OpenSSL" >> $GITHUB_STEP_SUMMARY

@@ -1,12 +1,59 @@
+# Build directories
 build
-.idea
 cmake-build-debug
 duckdb_unittest_tempdir/
-.DS_Store
-testext
-test/python/__pycache__/
+
+# IDE and editor files
+.idea
+.vscode
+*.swp
+*.swo
+*~
 .Rhistory
+
+# OS-specific files
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+test/python/__pycache__/
+
+# Test files and directories (contains sensitive credentials)
+tests/
+
+# Temporary and log files
+build.log
+*.log
+*.tmp
+*.bak
+*.orig
+
+# Data files
+*.parquet
+*.csv
+*.json
+
+# Project-specific
+testext
 scripts/uc-script.sh
 unitycatalogga
 test/sql/tmp.test
-venv
+duckdb_variant_fix.patch
+
+# Unusual directory (backup/temp)
+~
+
+# Claude Code: track only the skills dir; keep local settings/rules untracked.
+# NOTE: settings.local.json contains a real DATABRICKS_TOKEN — must never be committed.
+.claude/*
+!.claude/skills/
+.claude/settings.json
+.claude/settings.local.json
